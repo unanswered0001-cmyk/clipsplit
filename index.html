@@ -24,7 +24,7 @@ nav{display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);border-b
 nav .logo{display:flex;align-items:center;gap:10px;font:24px Anton,Impact,sans-serif;text-decoration:none;margin-right:auto}
 nav a:not(.logo){text-decoration:none;color:var(--mute);font-weight:600}
 nav a:not(.logo):hover{color:var(--ink)}
-nav .acct{min-height:40px;padding:0 14px;font-size:15px}
+nav .acct{min-height:40px;padding:0 14px;font-size:15px;white-space:nowrap}
 button,.btn{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 button:hover,.btn:hover{border-color:var(--ink)}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -328,7 +328,7 @@ dialog form button{width:100%}
   <details><summary>Why does saving a clip take as long as the clip?</summary><p>Your browser plays the clip once while it records the vertical version, so a 30-second clip takes about 30 seconds. Keep this tab open and on screen until it's done.</p></details>
   <details><summary>Which browser should I use?</summary><p>Chrome, Edge or Safari on a computer works best, especially for long videos. They save MP4, which TikTok, Reels and Shorts all accept. Firefox saves WebM, which some apps won't take. Phones work for shorter videos.</p></details>
   <details><summary>My video won't load</summary><p>Your browser has to be able to play the file. iPhone HEVC videos may not open in Chrome on Windows; try Safari, or export the video as standard MP4 (H.264). Very large files (over about 2 GB) may be too big for your browser's memory.</p></details>
-  <details><summary>Which languages do captions support?</summary><p>English works best. Many other languages work too; the speech model detects the language on its own.</p></details>
+  <details><summary>Which languages do captions support?</summary><p>Captions are in English for now. Videos in other languages still get split by sound and picture; turn off "Read the words" for them.</p></details>
   <details><summary>Can I switch plans or cancel?</summary><p>Yes. Press Upgrade to Studio in your plan box to upgrade right away, or Manage subscription to switch back or cancel. You keep access until the end of the time you've paid for.</p></details>
   <details><summary>Do I need the rights to the video?</summary><p>Yes. Only use footage you own or have permission to use.</p></details>
 </div></section>
@@ -575,6 +575,7 @@ function asrWorker() {
     else if (m.type === 'error') { if (m.id != null && waiting.has(m.id)) { waiting.get(m.id).rej(new Error(m.message)); waiting.delete(m.id); } else if (ready) ready.rej(new Error(m.message)); }
     else if (m.type === 'done' && waiting.has(m.id)) { waiting.get(m.id).res(m); waiting.delete(m.id); }
   };
+  w.onerror = e => { const err = new Error('Speech helper failed to start' + (e && e.message ? ': ' + e.message : '')); if (ready) ready.rej(err); waiting.forEach(x => x.rej(err)); waiting.clear(); };
   let id = 0, loaded = null;
   asr = {
     load(dl) { onDl = dl; if (!loaded) loaded = new Promise((res, rej) => { ready = { res, rej }; w.postMessage({ type: 'load' }); }); return loaded; },
@@ -588,7 +589,7 @@ const STRONG = /\b(amazing|crazy|insane|love|hate|wow|literally|honestly|actuall
 function wordsOf(chunks) {
   const words = [];
   for (const ch of chunks) {
-    const parts = ch.text.trim().split(/\s+/).filter(Boolean);
+    const parts = ch.text.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean);
     if (!parts.length || ch.end == null) continue;
     const total = parts.reduce((a, w) => a + w.length + 1, 0); let t = ch.start;
     for (const w of parts) { const d = (ch.end - ch.start) * (w.length + 1) / total; words.push({ w, s: t, e: t + d }); t += d; }
@@ -665,7 +666,7 @@ $('#find').addEventListener('click', async () => {
       picked = pickTop(picked, K);
     }
     A && (A.pcm = null);
-    picked.forEach((c, i) => { c.fx = focusX(c, P); c.id = i; c.why = [...new Set(c.why)].slice(0, 3); if (!c.why.length) c.why.push('Best of the rest'); });
+    picked.forEach((c, i) => { c.fx = focusX(c, P); c.id = i; c.why = [...new Set(c.why)].filter((w, _, a) => !(w === 'Strong start' && a.includes('Strong opening line'))).slice(0, 3); if (!c.why.length) c.why.push('Best of the rest'); });
     clips = picked; sel = -1;
     prog(1);
     drawCards();
@@ -706,7 +707,7 @@ function drawCaption(x, cap) {
     x.fillStyle = '#fff'; x.fillText(line, W / 2, y, W - 120);
     return;
   }
-  const size = st === 'pop' ? 140 : 96;
+  const size = st === 'pop' ? 150 : 112;
   x.font = size + 'px Anton, Impact, sans-serif';
   const words = cap.words.map(w => w.toUpperCase());
   const space = size * 0.28, widths = words.map(w => x.measureText(w).width);
