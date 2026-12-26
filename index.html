@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClipSplit: turn one long video into short clips</title>
 <meta name="description" content="Drop in a long video and ClipSplit finds the best moments, cuts them into vertical clips for TikTok, Reels and Shorts, and adds captions. Runs in your browser; your video never leaves your device.">
+<link rel="canonical" href="https://unanswered0001-cmyk.github.io/clipsplit/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2451ff">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ClipSplit">
+<meta property="og:title" content="ClipSplit: one long video in, ready-to-post clips out">
+<meta property="og:description" content="Finds the best moments in your long video and turns them into vertical clips with captions. Free to try, right in your browser.">
+<meta property="og:url" content="https://unanswered0001-cmyk.github.io/clipsplit/">
+<meta property="og:image" content="https://unanswered0001-cmyk.github.io/clipsplit/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ClipSplit turns one long video into short vertical clips with captions">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ClipSplit: one long video in, ready-to-post clips out">
+<meta name="twitter:description" content="Finds the best moments in your long video and turns them into vertical clips with captions.">
+<meta name="twitter:image" content="https://unanswered0001-cmyk.github.io/clipsplit/og.png">
 <meta name="clipsplit-api" content="https://clipsplit-api.unanswered0001.workers.dev">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,6 +52,47 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
 .note{font-size:14px;color:var(--mute)}
 .err{color:#e3120b}
 [hidden]{display:none!important}
+/* polish: one hue for every shade, tinted shadows, one-line buttons, readable small text */
+:root{--tint:238 242 255;--shade:14 31 102}
+@media(prefers-color-scheme:dark){:root{--tint:20 26 51}}
+button,.btn{white-space:nowrap}
+.go{box-shadow:0 6px 18px -8px rgb(36 81 255/.75)}
+.go:hover{box-shadow:0 10px 24px -10px rgb(36 81 255/.85)}
+.dark :focus-visible{outline-color:var(--yel)}
+code,.codebox code,.cc .meta,.cc .len,#fmeta{font-variant-numeric:slashed-zero tabular-nums}
+.note,.chk small,.cc .meta,.cc .done,.nudge button,.drop small,#astatus,#status{font-size:14px;font-weight:500}
+.why span,.pill,.badge,.cc .len,.cc .rank{font-size:13px;font-weight:700}
+.skip{position:absolute;left:16px;top:-60px;z-index:9;background:var(--blue);color:#fff;padding:10px 14px;border-radius:10px;font-weight:700}
+.skip:focus{top:10px}
+.heroband{background:linear-gradient(180deg,rgb(var(--tint)/1) 0%,rgb(var(--tint)/.738) 19%,rgb(var(--tint)/.541) 34%,rgb(var(--tint)/.382) 47%,rgb(var(--tint)/.278) 56.5%,rgb(var(--tint)/.194) 65%,rgb(var(--tint)/.126) 73%,rgb(var(--tint)/.075) 80.2%,rgb(var(--tint)/.042) 86.1%,rgb(var(--tint)/.021) 91%,rgb(var(--tint)/.008) 95.2%,rgb(var(--tint)/0) 100%)}
+.flow{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 14px;counter-reset:f;flex-wrap:wrap}
+.flow li{counter-increment:f;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--mute);padding:6px 12px 6px 6px;border-radius:999px;background:var(--panel)}
+.flow li::before{content:counter(f);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bg);color:var(--mute)}
+.flow li.on{color:var(--ink)}
+.flow li.on::before{background:var(--blue);color:#fff}
+.flow li.done::before{content:"✓";background:rgb(var(--shade)/.12);color:var(--blue)}
+.phone{max-width:min(340px,calc((100svh - 190px) * 9 / 16 + 24px));box-shadow:0 24px 50px -22px rgb(var(--shade)/.65)}
+dialog{max-height:90svh;overflow:auto;box-shadow:0 24px 60px -20px rgb(var(--shade)/.6)}
+.cc{transition:border-color .15s ease-out,box-shadow .15s ease-out}
+.cc.on{box-shadow:0 10px 28px -14px rgb(36 81 255/.7)}
+.cc:first-child .rank{background:var(--yel);color:#111}
+.cc .thumb::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;pointer-events:none;background:linear-gradient(0deg,rgb(0 0 0/.55) 0%,rgb(0 0 0/.406) 19%,rgb(0 0 0/.298) 34%,rgb(0 0 0/.21) 47%,rgb(0 0 0/.153) 56.5%,rgb(0 0 0/.107) 65%,rgb(0 0 0/.069) 73%,rgb(0 0 0/.041) 80.2%,rgb(0 0 0/.023) 86.1%,rgb(0 0 0/.012) 91%,rgb(0 0 0/.004) 95.2%,rgb(0 0 0/0) 100%)}
+.cc .len{z-index:1}
+.cards.reveal{animation:groupin .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes groupin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.plan.best{border-color:var(--blue);box-shadow:0 18px 40px -24px rgb(36 81 255/.6)}
+blockquote{margin:0;font:clamp(26px,3.2vw,38px)/1.2 Anton,Impact,sans-serif;color:#fff;hanging-punctuation:first last;max-width:22ch}
+.hang{text-indent:-.42em}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px max(5vw,16px);background:rgb(var(--tint));border-bottom:1px solid var(--line);font-weight:600}
+.banner p{margin:0;max-width:none}
+.banner .row{margin:0}
+.more{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center;background:var(--panel);border-radius:20px;padding:clamp(18px,3vw,28px)}
+.more h3{margin:0 0 4px}
+.more p{margin:0;color:var(--mute)}
+.xsell{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--bg);border-left:4px solid #e3120b;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.xsell p{margin:0;max-width:none;font-weight:600}
+@media(max-width:600px){.more{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.cards.reveal{animation:none}.cc{transition:none}}
 
 .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 .lead{color:var(--mute);font-size:17px}
@@ -142,6 +199,7 @@ dialog form button{width:100%}
 </style>
 </head>
 <body>
+<a class="skip" href="#tool">Skip to the clip maker</a>
 <nav>
   <a class="logo" href="#top" aria-label="ClipSplit home">
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="4" width="28" height="9" rx="2" fill="#9aa0ab"/><rect x="1" y="17" width="8" height="9" rx="2" fill="#2451ff"/><rect x="11" y="17" width="8" height="9" rx="2" fill="#2451ff"/><rect x="21" y="17" width="8" height="9" rx="2" fill="#2451ff"/></svg>
@@ -150,17 +208,19 @@ dialog form button{width:100%}
   <a href="#how" class="hide-s">How it works</a>
   <a href="#studio" class="hide-s">Studio</a>
   <a href="#pricing">Pricing</a>
-  <button id="acct" class="go acct" type="button">Start free trial</button>
+  <button id="acct" class="go acct" type="button">Try it free</button>
 </nav>
+<div class="banner" id="banner" role="status" hidden><p id="btext"></p><div class="row"><button type="button" class="go" id="bgo"></button><button type="button" id="bx">Not now</button></div></div>
 
 <main id="top">
-<section class="band"><div class="wrap hero">
+<section class="band heroband"><div class="wrap hero">
   <div>
     <h1>One long video in. Ready-to-post clips out.</h1>
-    <p class="lead">Drop in a podcast, stream, vlog or talk. ClipSplit finds the best moments, cuts them into vertical clips for TikTok, Reels and Shorts, and adds captions.</p>
+    <p class="lead">Drop in a podcast, stream, vlog or talk. ClipSplit finds the best moments, cuts them into vertical clips for TikTok, Reels and Shorts, and adds captions. Your first clips are a few minutes away.</p>
     <div class="tag"><span>Runs in your browser</span><span>Your video never leaves your device</span><span>No watermark</span></div>
 
-    <div class="panel">
+    <ol class="flow" id="flow" aria-label="Steps"><li class="on">Add a video</li><li>Find clips</li><li>Save and post</li></ol>
+    <div class="panel" id="tool">
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a video">
         <b>Drop your long video here</b>
         <small>or tap to choose a file · MP4, MOV or WebM · up to about 2 hours works best on a computer</small>
@@ -216,6 +276,7 @@ dialog form button{width:100%}
     <button class="go" type="button" id="saveAll">Save all clips · Studio</button>
   </div>
   <div class="cards" id="cards"></div>
+  <div class="xsell" id="xsell" hidden><p>Nice clips! Want to turn your top 5 into one countdown video?</p><a class="btn" href="https://unanswered0001-cmyk.github.io/rankcut/">Make a ranking with RankCut</a></div>
 </div></section>
 
 <section class="band" id="how"><div class="wrap">
@@ -237,7 +298,7 @@ dialog form button{width:100%}
 </div></section>
 
 <section class="band dark"><div class="wrap priv">
-  <div><div class="big">0 uploads</div></div>
+  <div><div class="big">0 uploads</div><blockquote class="hang" style="margin-top:18px">“Your video never leaves your device.”</blockquote></div>
   <div><h2>Your video stays yours</h2><p>Everything happens inside your browser: finding moments, captions and cutting. Nothing is sent to us or anyone else, so even hours of footage stay private.</p></div>
 </div></section>
 
@@ -253,8 +314,8 @@ dialog form button{width:100%}
 </div></section>
 
 <section class="band" id="pricing"><div class="wrap">
-  <h2>Pick your plan</h2>
-  <p>Try Creator free for 7 days, or go straight to Studio for unlimited videos and every extra. Cancel any time.</p>
+  <h2>Start making clips today</h2>
+  <p>Try Creator free for 7 days, or go straight to Studio for unlimited videos and every extra. Sign-up takes about a minute, and you can cancel any time.</p>
   <div id="buyArea">
     <form id="buyf" novalidate>
       <div class="emailrow"><label for="email">Your email</label><input type="email" id="email" autocomplete="email" placeholder="you@example.com"></div>
@@ -332,6 +393,13 @@ dialog form button{width:100%}
   <details><summary>Can I switch plans or cancel?</summary><p>Yes. Press Upgrade to Studio in your plan box to upgrade right away, or Manage subscription to switch back or cancel. You keep access until the end of the time you've paid for.</p></details>
   <details><summary>Do I need the rights to the video?</summary><p>Yes. Only use footage you own or have permission to use.</p></details>
 </div></section>
+
+<section class="band"><div class="wrap">
+  <div class="more">
+    <div><h3>Got your clips? Rank them.</h3><p>RankCut, from the same team, turns your best clips into a countdown video for Shorts, Reels and TikTok.</p></div>
+    <a class="btn" href="https://unanswered0001-cmyk.github.io/rankcut/">Try RankCut</a>
+  </div>
+</div></section>
 </main>
 
 <footer class="band" style="padding-block:20px"><div class="wrap">
@@ -368,6 +436,19 @@ function astatus(t) { $('#astatus').textContent = t; }
 function prog(p) { $('#progw').hidden = p == null; $('#prog').style.width = ((p || 0) * 100).toFixed(1) + '%'; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+function setStep(n) { [...document.querySelectorAll('#flow li')].forEach((li, i) => { li.classList.toggle('on', i === n - 1); li.classList.toggle('done', i < n - 1); }); }
+
+/* ---------- remembered settings ---------- */
+const PREFS = ['len', 'count', 'layout', 'cstyle', 'words', 'bname'];
+try {
+  const p = JSON.parse(localStorage.getItem('cs_prefs') || '{}');
+  PREFS.forEach(id => { const el = $('#' + id); if (!(id in p)) return; if (el.type === 'checkbox') el.checked = !!p[id]; else if (!el.options || [...el.options].some(o => o.value === String(p[id]))) el.value = p[id]; });
+} catch (e) {}
+PREFS.forEach(id => $('#' + id).addEventListener('change', () => {
+  const p = {}; PREFS.forEach(k => { const el = $('#' + k); p[k] = el.type === 'checkbox' ? el.checked : el.value; });
+  try { localStorage.setItem('cs_prefs', JSON.stringify(p)); } catch (e) {}
+}));
+
 /* ---------- loading the video ---------- */
 function seekTo(t) {
   return new Promise(res => {
@@ -396,7 +477,7 @@ async function loadFile(f) {
   V.key = [f.name, f.size, Math.round(V.dur)].join('|');
   $('#fname').textContent = f.name;
   $('#fmeta').textContent = fmt(V.dur) + ' · ' + V.w + ' × ' + V.h + ' · ' + (f.size / 1048576).toFixed(0) + ' MB';
-  $('#fileRow').hidden = false;
+  $('#fileRow').hidden = false; setStep(2);
   await seekTo(Math.min(V.dur * 0.1, 5));
   const tc = $('#fthumb').getContext('2d'); tc.drawImage(vid, 0, 0, 192, 108);
   $('#find').disabled = false;
@@ -670,7 +751,7 @@ $('#find').addEventListener('click', async () => {
     clips = picked; sel = -1;
     prog(1);
     drawCards();
-    $('#results').hidden = false;
+    $('#results').hidden = false; const cg = $('#cards'); cg.classList.remove('reveal'); void cg.offsetWidth; cg.classList.add('reveal'); setStep(3);
     $('#rsum').textContent = clips.length + ' clips, best first' + (clips.some(c => c.words && c.words.length) ? ', with captions' : '') + '. Tap a clip to preview it.';
     astatus('Found ' + clips.length + ' clips. Preview them below or in the phone.');
     if (innerWidth < 900) $('#results').scrollIntoView();
@@ -929,6 +1010,7 @@ async function saveClips(list, all) {
       const d = $('#done' + i); d.hidden = false; d.innerHTML = '<a href="' + out.url + '" download="' + esc(out.name) + '">Download again</a> · ' + esc(out.info);
       download(out);
     }
+    $('#xsell').hidden = false;
     status('Saved! Check your downloads.' + cnt.left + (/webm/.test(clips[list[0]].out.name) ? ' This browser saves WebM; for MP4 use Chrome, Edge or Safari.' : ''));
   } catch (e) { status(e.message || 'Saving failed. Try again.'); }
   finally { busy = null; prog(null); $('#stop').hidden = true; $('#find').disabled = !V.file; $('#save').disabled = $('#play').disabled = sel < 0; $('#saveAll').disabled = false; }
@@ -981,7 +1063,8 @@ function goPricing() { $('#pricing').scrollIntoView({ behavior: matchMedia('(pre
 function msg(id, text, err) { const m = $(id); m.textContent = text; m.classList.toggle('err', !!err); }
 function renderAcct() {
   const on = hasAccess(), s = acct.s;
-  $('#acct').textContent = on ? 'My plan' : acct.code ? 'Renew' : 'Start free trial';
+  setTimeout(renderBanner, 0);
+  $('#acct').textContent = on ? 'My plan' : acct.code ? 'Renew' : 'Try it free';
   const studio = on && s.plan === 'studio', price = studio ? '$25' : '$8';
   $('#buyArea').hidden = on; $('#haveArea').hidden = !on;
   $('#saveAll').textContent = studio ? 'Save all clips' : 'Save all clips · Studio';
@@ -1009,6 +1092,20 @@ function renderAcct() {
   }
   $('#upArea').hidden = studio;
 }
+function renderBanner() {
+  const s = acct.s, b = $('#banner');
+  let seen = ''; try { seen = sessionStorage.getItem('cs_banner') || ''; } catch (e) {}
+  let text = '', go = '', key = '';
+  if (acct.code && s && !s.active) { key = 'ended'; text = 'Welcome back! Your plan has ended, but your settings are still here. Pick a plan whenever you\'re ready.'; go = 'See plans'; }
+  else if (hasAccess() && s.status === 'trialing' && s.trial_end && !s.cancel_at_period_end && s.trial_end * 1000 - Date.now() < 3 * 864e5) { key = 'trial'; text = 'Your free trial ends ' + day(s.trial_end) + '. Keep going for $8 a month, or cancel any time under My plan.'; go = 'My plan'; }
+  else if (hasAccess() && s.limit && s.limit - (s.used || 0) <= 3) { key = 'limit'; const n = Math.max(0, s.limit - (s.used || 0)); text = n ? 'You have ' + n + ' video' + (n === 1 ? '' : 's') + ' left this month. Studio is unlimited.' : 'You\'ve used all your videos this month. Studio is unlimited, or your count resets ' + day(s.period_end) + '.'; go = 'See Studio'; }
+  else if (hasAccess()) { key = 'back'; text = 'Welcome back! ' + (s.limit ? Math.max(0, s.limit - (s.used || 0)) + ' of ' + s.limit + ' videos left this month.' : 'Studio is on: unlimited videos.') + ' Drop in a video to start.'; go = 'Add a video'; }
+  b.hidden = !text || seen === key;
+  if (!text) return;
+  b.dataset.key = key; $('#btext').textContent = text; $('#bgo').textContent = go;
+}
+$('#bgo').addEventListener('click', () => { const k = $('#banner').dataset.key; if (k === 'back') { $('#tool').scrollIntoView({ block: 'center' }); $('#drop').focus({ preventScroll: true }); } else goPricing(); });
+$('#bx').addEventListener('click', () => { try { sessionStorage.setItem('cs_banner', $('#banner').dataset.key); } catch (e) {} $('#banner').hidden = true; });
 async function refresh() {
   if (!acct.code) return;
   try { setStatus(await api('/status', { code: acct.code })); }
