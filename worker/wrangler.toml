@@ -1,0 +1,17 @@
+name = "clipsplit-api"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Stripe LIVE values (account AIIV). Filled in once the ClipSplit products exist.
+# Creator ($8, 7-day trial, 20 long videos a month) and Studio ($25, unlimited + extras)
+PRICE_ID = ""
+STUDIO_PRICE_ID = ""
+VIDEO_LIMIT = "20"
+PORTAL_CONFIG = ""
+SITE_URL = "https://unanswered0001-cmyk.github.io/clipsplit/"
+ALLOWED_ORIGINS = "https://unanswered0001-cmyk.github.io"
+TRIAL_DAYS = "7"
+
+# Secrets are NOT stored here. Set them in Cloudflare (Settings -> Variables and Secrets):
+#   STRIPE_SECRET_KEY, CODE_SECRET, ADMIN_KEY

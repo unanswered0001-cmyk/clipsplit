@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipSplit: turn one long video into short clips</title>
+<meta name="description" content="Drop in a long video and ClipSplit finds the best moments, cuts them into vertical clips for TikTok, Reels and Shorts, and adds captions. Runs in your browser; your video never leaves your device.">
+<meta name="clipsplit-api" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#111318,#f1f2f4);--mute:light-dark(#5a5f6b,#a3a8b3);--panel:light-dark(#f1f3f7,#1a1c20);--line:light-dark(#d9dde5,#2c2f36);--blue:#2451ff;--blue2:#1a3fd6;--yel:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0 0 .4em;letter-spacing:.01em}
+h1{font-size:clamp(36px,5.2vw,56px)}h2{font-size:clamp(30px,4vw,44px)}h3{font-size:24px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav .logo{display:flex;align-items:center;gap:10px;font:24px Anton,Impact,sans-serif;text-decoration:none;margin-right:auto}
+nav a:not(.logo){text-decoration:none;color:var(--mute);font-weight:600}
+nav a:not(.logo):hover{color:var(--ink)}
+nav .acct{min-height:40px;padding:0 14px;font-size:15px}
+button,.btn{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.go{background:var(--blue);border-color:var(--blue);color:#fff}
+.go:hover{background:var(--blue2);border-color:var(--blue2)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+select,input[type=text],input[type=email]{font:16px Inter,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+.note{font-size:14px;color:var(--mute)}
+.err{color:#e3120b}
+[hidden]{display:none!important}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.lead{color:var(--mute);font-size:17px}
+.tag{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mute);font-size:14px;font-weight:600;margin-bottom:20px}
+.tag span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:7px;vertical-align:1px}
+.panel{background:var(--panel);border-radius:16px;padding:16px;margin-bottom:16px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;background:var(--bg)}
+.drop.over{border-color:var(--blue);background:light-dark(#eef2ff,#141a33)}
+.drop b{display:block;font-size:18px}
+.drop small{color:var(--mute);font-size:14px}
+.file{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg);border-radius:12px;padding:8px;margin-top:12px}
+.file canvas{width:96px;height:54px;border-radius:6px;background:#000;display:block}
+.file b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin:12px 0 0;cursor:pointer}
+.chk input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--blue)}
+.chk small{display:block;color:var(--mute);font-size:13px}
+.prog{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s linear}
+#astatus{font-size:14px;color:var(--mute);margin:8px 0 0;min-height:1.5em;max-width:none}
+.stagebox{position:sticky;top:76px}
+.phone{background:#0b0b0b;border-radius:34px;padding:12px;max-width:340px;margin:0 auto;box-shadow:0 18px 40px -18px rgba(0,0,0,.55)}
+#stage{display:block;width:100%;aspect-ratio:9/16;border-radius:24px;background:#000}
+.ctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#status{font-size:14px;color:var(--mute);text-align:center;margin:8px auto 0;min-height:1.5em;max-width:40ch}
+
+#results .head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin-top:18px}
+.cc{background:var(--panel);border:2px solid transparent;border-radius:16px;padding:12px;display:grid;gap:8px;align-content:start}
+.cc.on{border-color:var(--blue)}
+.cc .thumb{position:relative;cursor:pointer;border:0;padding:0;background:#000;border-radius:10px;overflow:hidden;min-height:0;display:block}
+.cc .thumb canvas{display:block;width:100%;aspect-ratio:9/16}
+.cc .rank{position:absolute;top:8px;left:8px;background:var(--blue);color:#fff;font:700 14px Inter,sans-serif;padding:2px 9px;border-radius:999px}
+.cc .len{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.7);color:#fff;font:600 13px Inter,sans-serif;padding:2px 8px;border-radius:6px}
+.cc h3{font:700 16px/1.3 Inter,sans-serif;margin:0}
+.cc .meta{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.why{display:flex;flex-wrap:wrap;gap:6px}
+.why span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--ink)}
+.nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.nudge button{min-height:36px;padding:0;font-size:13px}
+.cc .go{width:100%}
+.cc .done{font-size:13px;margin:0}
+.cc .done a{font-weight:700}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:24px}
+.steps div{background:var(--panel);border-radius:16px;padding:20px}
+.steps b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;margin-bottom:10px}
+.dark{background:#0f1012;color:#f1f2f4}
+.dark p{color:#b9bdc6}
+.priv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
+.big{font:clamp(48px,8vw,96px)/1 Anton,Impact,sans-serif;color:var(--yel)}
+.signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:20px}
+.signals div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+.signals h3{font-size:20px;margin-bottom:4px}
+.signals p{margin:0;font-size:15px;color:var(--mute)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;margin-top:24px}
+.scard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px}
+.scard h3{font-size:22px;margin:12px 0 6px}
+.scard p{margin:0;font-size:15px;color:var(--mute)}
+.sicon{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;font:700 22px Inter,system-ui,sans-serif}
+.studio{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none}
+.slock{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--blue);font-size:14px}
+
+.emailrow{max-width:420px;margin:20px 0 0}
+.emailrow input{min-height:48px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:18px 0 10px}
+.plan{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:12px}
+.plan.best{border:2px solid var(--ink)}
+.plan h3{margin:0;font-size:26px}
+.plan .note{margin:0}
+.badge{position:absolute;top:-12px;right:20px;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+.amt{font:72px/1 Anton,Impact,sans-serif}
+.amt small{font:600 18px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.feat{list-style:none;padding:0;margin:4px 0 6px;display:grid;gap:10px;flex:1;align-content:start}
+.feat li{display:flex;gap:10px;align-items:baseline;font-weight:600}
+.feat li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--blue);transform:translateY(-1px)}
+.card{background:var(--bg);border:2px solid var(--ink);border-radius:20px;padding:clamp(18px,3vw,28px)}
+.have{max-width:560px;margin-top:20px}
+.plantag{display:inline-block;margin:0;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;background:var(--panel)}
+.stat{font-weight:700;font-size:18px;margin:10px 0 4px}
+.ubar{height:10px;border-radius:999px;background:var(--panel);overflow:hidden;margin:12px 0 6px}
+.ubar i{display:block;height:100%;width:0;background:var(--blue);border-radius:inherit}
+.codebox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:10px;padding:8px 8px 8px 14px;margin:10px 0}
+.codebox code{flex:1 1 200px;font:600 15px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.restore{border:0;padding:14px 0 0;max-width:420px}
+.restore form{display:grid;gap:10px;margin-top:10px}
+#upArea{margin-top:14px;display:grid;gap:6px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{font-weight:700;cursor:pointer;font-size:17px;min-height:32px}
+details p{margin:10px 0 0;color:var(--mute)}
+.restore{border-bottom:0}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+dialog{border:0;border-radius:20px;padding:24px;max-width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog form button{width:100%}
+.vids{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.stagebox{position:static}.steps,.priv{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav .hide-s{display:none}}
+@media(max-width:420px){.opts{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.prog i{transition:none}}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="#top" aria-label="ClipSplit home">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="4" width="28" height="9" rx="2" fill="#9aa0ab"/><rect x="1" y="17" width="8" height="9" rx="2" fill="#2451ff"/><rect x="11" y="17" width="8" height="9" rx="2" fill="#2451ff"/><rect x="21" y="17" width="8" height="9" rx="2" fill="#2451ff"/></svg>
+    ClipSplit
+  </a>
+  <a href="#how" class="hide-s">How it works</a>
+  <a href="#studio" class="hide-s">Studio</a>
+  <a href="#pricing">Pricing</a>
+  <button id="acct" class="go acct" type="button">Start free trial</button>
+</nav>
+
+<main id="top">
+<section class="band"><div class="wrap hero">
+  <div>
+    <h1>One long video in. Ready-to-post clips out.</h1>
+    <p class="lead">Drop in a podcast, stream, vlog or talk. ClipSplit finds the best moments, cuts them into vertical clips for TikTok, Reels and Shorts, and adds captions.</p>
+    <div class="tag"><span>Runs in your browser</span><span>Your video never leaves your device</span><span>No watermark</span></div>
+
+    <div class="panel">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a video">
+        <b>Drop your long video here</b>
+        <small>or tap to choose a file · MP4, MOV or WebM · up to about 2 hours works best on a computer</small>
+      </div>
+      <input type="file" id="file" accept="video/*" hidden>
+      <div class="file" id="fileRow" hidden>
+        <canvas id="fthumb" width="192" height="108"></canvas>
+        <div><b id="fname"></b><span class="note" id="fmeta"></span></div>
+        <button type="button" id="fclear" aria-label="Remove video">✕</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="opts">
+        <div><label for="len">Clip length</label>
+          <select id="len"><option value="15">About 15 seconds</option><option value="30" selected>About 30 seconds</option><option value="45">About 45 seconds</option><option value="60">About 60 seconds</option><option value="90">About 90 seconds</option></select></div>
+        <div><label for="count">How many clips</label>
+          <select id="count"><option>3</option><option selected>5</option><option>8</option><option>10</option><option>15</option></select></div>
+        <div><label for="layout">Layout</label>
+          <select id="layout"><option value="fill">Fill the screen (smart crop)</option><option value="fit">Whole picture, blurred background</option></select></div>
+        <div><label for="cstyle">Caption style</label>
+          <select id="cstyle"><option value="bold">Bold (yellow highlight)</option><option value="clean">Clean box · Studio</option><option value="pop">Pop, one word at a time · Studio</option></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="words" checked><span>Read the words: add captions and use what's said to pick better clips<small>Downloads a free speech model (about 40 MB) the first time. Runs on your device; nothing is uploaded.</small></span></label>
+      <div class="row" style="margin-top:14px"><button class="go" type="button" id="find" disabled>Find my clips</button><button type="button" id="stop" hidden>Stop</button></div>
+      <div class="prog" id="progw" hidden><i id="prog"></i></div>
+      <p id="astatus">Add a video to get started.</p>
+
+      <div class="studio">
+        <div class="row" style="margin:0"><b>Your branding</b><a class="pill" href="#studio">Studio</a></div>
+        <div class="opts" style="margin-top:8px">
+          <div><label for="bname">Channel name</label><input type="text" id="bname" placeholder="@yourchannel" maxlength="40"></div>
+          <div><label for="blogo">Logo (optional)</label><input type="file" id="blogo" accept="image/*" style="font-size:14px;max-width:100%"></div>
+        </div>
+        <p class="slock" id="slock">Studio extras show in the preview. Saving clips with them needs Studio.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="stagebox">
+    <div class="phone"><canvas id="stage" width="1080" height="1920" aria-label="Clip preview"></canvas></div>
+    <div class="ctl">
+      <button type="button" id="play" disabled>▶ Play clip</button>
+      <button class="go" type="button" id="save" disabled>Save this clip</button>
+    </div>
+    <p id="status">Your clips will play here.</p>
+  </div>
+</div></section>
+
+<section class="band" id="results" hidden style="background:var(--panel)"><div class="wrap">
+  <div class="head">
+    <div><h2>Your clips</h2><p class="note" style="margin:0" id="rsum"></p></div>
+    <button class="go" type="button" id="saveAll">Save all clips · Studio</button>
+  </div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div><b>1</b><h3>Drop in a long video</h3><p class="note">A podcast, livestream, vlog, lesson or interview. It stays on your device.</p></div>
+    <div><b>2</b><h3>ClipSplit finds the moments</h3><p class="note">It listens and watches for the parts people stop scrolling for, and cuts them where sentences start and end.</p></div>
+    <div><b>3</b><h3>Check and save</h3><p class="note">Preview each clip, nudge the start or end if you like, and save vertical 1080 × 1920 videos with captions.</p></div>
+  </div>
+  <h3 style="margin-top:32px">What ClipSplit looks for</h3>
+  <div class="signals">
+    <div><h3>Energy</h3><p>Raised voices, laughter and loud reactions score higher than quiet stretches.</p></div>
+    <div><h3>Strong openings</h3><p>Questions, numbers and lines like "here's the thing" make clips people watch to the end.</p></div>
+    <div><h3>Clean cuts</h3><p>Clips start and stop in the pauses between sentences, never mid-word.</p></div>
+    <div><h3>No dead air</h3><p>Long silences and slow parts are skipped.</p></div>
+    <div><h3>Scene changes</h3><p>A new shot or topic is often the start of a great clip.</p></div>
+    <div><h3>Smart crop</h3><p>Wide videos are cropped tall around where the action is.</p></div>
+  </div>
+</div></section>
+
+<section class="band dark"><div class="wrap priv">
+  <div><div class="big">0 uploads</div></div>
+  <div><h2>Your video stays yours</h2><p>Everything happens inside your browser: finding moments, captions and cutting. Nothing is sent to us or anyone else, so even hours of footage stay private.</p></div>
+</div></section>
+
+<section class="band" id="studio" style="background:var(--panel)"><div class="wrap">
+  <h2>What you get with Studio</h2>
+  <p>Studio is $25 a month. You can try every extra in the preview before you subscribe.</p>
+  <div class="sgrid">
+    <div class="scard"><span class="sicon">∞</span><h3>Unlimited videos</h3><p>Split as many long videos as you like. Creator includes 20 a month.</p></div>
+    <div class="scard"><span class="sicon">@</span><h3>Your branding</h3><p>Your channel name and logo on every clip.</p></div>
+    <div class="scard"><span class="sicon">Aa</span><h3>More caption styles</h3><p>Clean box and Pop (one word at a time), on top of Bold.</p></div>
+    <div class="scard"><span class="sicon">⇊</span><h3>Save all in one click</h3><p>Save every clip from a video in one go instead of one by one.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="pricing"><div class="wrap">
+  <h2>Pick your plan</h2>
+  <p>Try Creator free for 7 days, or go straight to Studio for unlimited videos and every extra. Cancel any time.</p>
+  <div id="buyArea">
+    <form id="buyf" novalidate>
+      <div class="emailrow"><label for="email">Your email</label><input type="email" id="email" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="plans">
+        <div class="plan">
+          <h3>Creator</h3>
+          <div class="amt">$8<small>a month</small></div>
+          <ul class="feat">
+            <li>20 long videos a month</li>
+            <li>As many clips from each video as you like</li>
+            <li>7-day free trial</li>
+            <li>Captions, smart crop, 1080 × 1920</li>
+            <li>No watermark</li>
+          </ul>
+          <button class="go" type="submit" data-plan="creator" id="buy">Start 7-day free trial</button>
+          <p class="note" id="buyc">7 days free, then $8 a month. Card needed to start; you won't be charged until the trial ends.</p>
+        </div>
+        <div class="plan best">
+          <span class="badge">Unlimited</span>
+          <h3>Studio</h3>
+          <div class="amt">$25<small>a month</small></div>
+          <ul class="feat">
+            <li>Unlimited long videos</li>
+            <li>Your channel name and logo on every clip</li>
+            <li>Clean and Pop caption styles</li>
+            <li>Save all clips in one click</li>
+            <li>Everything in Creator</li>
+          </ul>
+          <button class="go" type="submit" data-plan="studio" id="buyS">Get Studio</button>
+          <p class="note">$25 a month, starting today. No free trial.</p>
+        </div>
+      </div>
+      <p class="note" id="buymsg">Secure checkout by Stripe. Your videos never leave your device.</p>
+    </form>
+    <details class="restore" id="restore">
+      <summary>Already subscribed? Enter your access code</summary>
+      <form id="codef" novalidate>
+        <label for="code" class="note" style="font-weight:600">Access code</label>
+        <input type="text" id="code" autocomplete="off" spellcheck="false" placeholder="CS-…">
+        <button type="submit" id="codebtn">Unlock this device</button>
+        <p class="note" id="codemsg"></p>
+      </form>
+    </details>
+  </div>
+  <div class="card have" id="haveArea" hidden>
+    <p class="plantag" id="planTag"></p>
+    <p class="stat" id="stat"></p>
+    <p class="note" id="stat2"></p>
+    <div id="usage" hidden>
+      <div class="ubar" aria-hidden="true"><i id="ufill"></i></div>
+      <p class="note" id="utext"></p>
+    </div>
+    <div id="upArea" hidden>
+      <button class="go" type="button" id="upgrade">Upgrade to Studio: $25 a month</button>
+      <p class="note">Unlimited videos, branding, every caption style and save-all. Starts right away; Stripe shows the exact charge before you confirm.</p>
+    </div>
+    <label style="margin-top:14px">Your access code</label>
+    <div class="codebox"><code id="mycode"></code><button type="button" id="copy">Copy</button></div>
+    <p class="note">Enter this code on any other device to use your subscription there. Keep it private.</p>
+    <div class="row"><button type="button" id="manage">Manage subscription</button><button type="button" id="signout">Remove from this device</button></div>
+    <p class="note" id="managemsg"></p>
+  </div>
+</div></section>
+
+<section class="band" id="faq" style="background:var(--panel)"><div class="wrap" style="max-width:820px">
+  <h2>Questions</h2>
+  <details><summary>What counts as one of my 20 videos?</summary><p>Each long video you save clips from counts once, the first time you save a clip from it. Save 1 clip or 15 from the same video: it's still one. Finding and previewing clips is free and never counts. Your count resets each billing month.</p></details>
+  <details><summary>How does ClipSplit pick the clips?</summary><p>It measures the sound and picture of your whole video: loud and lively moments, pauses between sentences, scene changes and dead air. With "Read the words" on, it also turns speech into text on your device and looks for strong opening lines such as questions and numbers. It's rules and measurements, not a paid AI service, and nothing is uploaded.</p></details>
+  <details><summary>How does the free trial work?</summary><p>The 7-day free trial is on the Creator plan. Enter your email and card to start. If you don't cancel before the trial ends, your card is charged $8, then $8 every month. Each email gets one trial. Studio has no trial.</p></details>
+  <details><summary>What can I do without subscribing?</summary><p>Everything except saving clips: drop in a video, find clips, try every caption style and Studio extra, and preview them all.</p></details>
+  <details><summary>Why does saving a clip take as long as the clip?</summary><p>Your browser plays the clip once while it records the vertical version, so a 30-second clip takes about 30 seconds. Keep this tab open and on screen until it's done.</p></details>
+  <details><summary>Which browser should I use?</summary><p>Chrome, Edge or Safari on a computer works best, especially for long videos. They save MP4, which TikTok, Reels and Shorts all accept. Firefox saves WebM, which some apps won't take. Phones work for shorter videos.</p></details>
+  <details><summary>My video won't load</summary><p>Your browser has to be able to play the file. iPhone HEVC videos may not open in Chrome on Windows; try Safari, or export the video as standard MP4 (H.264). Very large files (over about 2 GB) may be too big for your browser's memory.</p></details>
+  <details><summary>Which languages do captions support?</summary><p>English works best. Many other languages work too; the speech model detects the language on its own.</p></details>
+  <details><summary>Can I switch plans or cancel?</summary><p>Yes. Press Upgrade to Studio in your plan box to upgrade right away, or Manage subscription to switch back or cancel. You keep access until the end of the time you've paid for.</p></details>
+  <details><summary>Do I need the rights to the video?</summary><p>Yes. Only use footage you own or have permission to use.</p></details>
+</div></section>
+</main>
+
+<footer class="band" style="padding-block:20px"><div class="wrap">
+  <span>ClipSplit by AIIV · <a href="mailto:unanswered0001@gmail.com">unanswered0001@gmail.com</a></span>
+  <span><a href="terms.html">Terms and refunds</a> · <a href="privacy.html">Privacy</a></span>
+</div></footer>
+
+<dialog id="welcome">
+  <h2 style="font-size:32px">You're in!</h2>
+  <p id="wtext"></p>
+  <label>Your access code</label>
+  <div class="codebox"><code id="wcode"></code><button type="button" id="wcopy">Copy</button></div>
+  <p class="note">Save this code. Enter it on any other device to use your plan there. We've also kept it on this device.</p>
+  <form method="dialog"><button class="go" type="submit">Start making clips</button></form>
+</dialog>
+
+<div class="vids" aria-hidden="true"><video id="vid" playsinline preload="auto"></video></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => { s = Math.max(0, s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = Math.floor(s % 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const vid = $('#vid'), stage = $('#stage'), sx = stage.getContext('2d');
+const W = 1080, H = 1920, FR = 0.1; // canvas size, audio frame length (s)
+const ASR_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+const ASR_MODEL = 'Xenova/whisper-tiny';
+
+const V = { file: null, url: null, dur: 0, w: 0, h: 0, key: '' };
+let clips = [], sel = -1, busy = null, playing = null, logo = null;
+
+function status(t) { $('#status').textContent = t; }
+function astatus(t) { $('#astatus').textContent = t; }
+function prog(p) { $('#progw').hidden = p == null; $('#prog').style.width = ((p || 0) * 100).toFixed(1) + '%'; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- loading the video ---------- */
+function seekTo(t) {
+  return new Promise(res => {
+    let done = false; const fin = () => { if (!done) { done = true; vid.removeEventListener('seeked', fin); res(); } };
+    vid.addEventListener('seeked', fin);
+    setTimeout(fin, 4000);
+    vid.currentTime = Math.min(Math.max(0, t), Math.max(0, V.dur - 0.05));
+  });
+}
+async function loadFile(f) {
+  if (!f) return;
+  if (busy) return;
+  stopPlay();
+  if (V.url) URL.revokeObjectURL(V.url);
+  clips = []; sel = -1; drawCards(); $('#results').hidden = true;
+  V.file = f; V.url = URL.createObjectURL(f);
+  astatus('Opening your video…');
+  vid.src = V.url;
+  const ok = await new Promise(res => { vid.onloadedmetadata = () => res(true); vid.onerror = () => res(false); });
+  if (!ok || !isFinite(vid.duration) || !vid.videoWidth) {
+    V.file = null; $('#fileRow').hidden = true; $('#find').disabled = true;
+    astatus("That video couldn't be opened in this browser. Try an MP4 (H.264), or Safari or Chrome.");
+    return;
+  }
+  V.dur = vid.duration; V.w = vid.videoWidth; V.h = vid.videoHeight;
+  V.key = [f.name, f.size, Math.round(V.dur)].join('|');
+  $('#fname').textContent = f.name;
+  $('#fmeta').textContent = fmt(V.dur) + ' · ' + V.w + ' × ' + V.h + ' · ' + (f.size / 1048576).toFixed(0) + ' MB';
+  $('#fileRow').hidden = false;
+  await seekTo(Math.min(V.dur * 0.1, 5));
+  const tc = $('#fthumb').getContext('2d'); tc.drawImage(vid, 0, 0, 192, 108);
+  $('#find').disabled = false;
+  if (V.dur < 20) astatus('This video is very short. ClipSplit works best on videos of a few minutes or more.');
+  else astatus('Ready. Pick your settings and press Find my clips.');
+  drawIdle();
+}
+const drop = $('#drop');
+drop.addEventListener('click', () => $('#file').click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+$('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = [...(e.dataTransfer.files || [])].find(x => /^video\//.test(x.type) || /\.(mp4|mov|webm|m4v|mkv)$/i.test(x.name)); if (f) loadFile(f); });
+$('#fclear').addEventListener('click', () => {
+  if (busy) return; stopPlay();
+  if (V.url) URL.revokeObjectURL(V.url);
+  Object.assign(V, { file: null, url: null, dur: 0 }); vid.removeAttribute('src'); vid.load();
+  clips = []; sel = -1; drawCards(); $('#results').hidden = true; $('#fileRow').hidden = true; $('#find').disabled = true;
+  astatus('Add a video to get started.'); drawIdle();
+});
+
+/* ---------- step 1: sound ---------- */
+async function readAudio() {
+  const buf = await V.file.arrayBuffer();
+  const ctx = new OfflineAudioContext(1, 16000, 16000);
+  let ab;
+  try { ab = await ctx.decodeAudioData(buf); }
+  catch (e) { return null; } // no audio track, or too big for memory
+  const ch = ab.getChannelData(0);
+  if (ab.numberOfChannels > 1) { const r = ab.getChannelData(1); for (let i = 0; i < ch.length; i++) ch[i] = (ch[i] + r[i]) / 2; }
+  const n = Math.ceil(V.dur / FR), step = Math.round(16000 * FR), db = new Float32Array(n);
+  for (let f = 0; f < n; f++) {
+    let s = 0; const a = f * step, b = Math.min(ch.length, a + step);
+    for (let i = a; i < b; i++) s += ch[i] * ch[i];
+    db[f] = b > a ? 10 * Math.log10(s / (b - a) + 1e-10) : -100;
+  }
+  return { db, pcm: ch };
+}
+
+/* ---------- step 2: picture ---------- */
+async function readPicture(onp) {
+  const step = Math.max(1, V.dur / 1200), n = Math.floor(V.dur / step) + 1;
+  const c = document.createElement('canvas'); c.width = 32; c.height = 18;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const diff = new Float32Array(n), cols = [];
+  let prev = null;
+  for (let i = 0; i < n; i++) {
+    if (busy && busy.cancel) throw new Error('cancel');
+    await seekTo(i * step);
+    x.drawImage(vid, 0, 0, 32, 18);
+    const d = x.getImageData(0, 0, 32, 18).data, lum = new Float32Array(576), col = new Float32Array(32);
+    for (let p = 0; p < 576; p++) lum[p] = 0.299 * d[p * 4] + 0.587 * d[p * 4 + 1] + 0.114 * d[p * 4 + 2];
+    if (prev) { let s = 0; for (let p = 0; p < 576; p++) { const v = Math.abs(lum[p] - prev[p]); s += v; col[p % 32] += v; } diff[i] = s / 576; }
+    cols.push(col); prev = lum;
+    if (i % 10 === 0) onp(i / n);
+  }
+  return { step, diff, cols };
+}
+
+/* ---------- step 3: scoring ---------- */
+const pct = (arr, q) => { const a = Float32Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.floor(q * a.length))]; };
+function candidates(A, P, L) {
+  const db = A ? A.db : null, n = Math.ceil(V.dur / FR);
+  let z = null, voiced = null;
+  const bounds = [0];
+  if (db) {
+    const p15 = pct(db, 0.15), med = pct(db, 0.5), p90 = pct(db, 0.9), span = Math.max(3, p90 - med);
+    const thr = Math.max(p15 + 6, med - 10);
+    z = new Float32Array(n); voiced = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { z[i] = (db[i] - med) / span; voiced[i] = db[i] > thr ? 1 : 0; }
+    let run = 0;
+    for (let i = 0; i < n; i++) {
+      if (!voiced[i]) run++;
+      else { if (run >= 3) bounds.push((i - run / 2) * FR); run = 0; }
+    }
+  }
+  // scene cuts as extra boundaries
+  let cutT = [];
+  if (P) {
+    const thr = Math.max(18, pct(P.diff, 0.97));
+    for (let i = 1; i < P.diff.length; i++) if (P.diff[i] > thr && P.diff[i] > P.diff[i - 1]) cutT.push(i * P.step);
+    if (!db) bounds.push(...cutT);
+  }
+  if (bounds.length < V.dur / 6) for (let t = 0; t < V.dur; t += 1) bounds.push(t);
+  bounds.sort((a, b) => a - b);
+  const uniq = bounds.filter((t, i) => i === 0 || t - bounds[i - 1] > 0.25);
+  const out = [];
+  for (const b of uniq) {
+    if (b > V.dur - L * 0.6) break;
+    let e = b + L, best = Infinity;
+    for (const t of uniq) { if (t < b + L * 0.75) continue; if (t > b + L * 1.25) break; const d = Math.abs(t - (b + L)); if (d < best) { best = d; e = t; } }
+    e = Math.min(e, V.dur);
+    out.push(scoreClip(b, e, z, voiced, P, cutT));
+  }
+  return out;
+}
+function scoreClip(s, e, z, voiced, P, cutT) {
+  const c = { start: s, end: e, why: [], f: {} };
+  const f = c.f;
+  if (z) {
+    const a = Math.floor(s / FR), b = Math.min(z.length, Math.ceil(e / FR)), seg = z.subarray(a, b);
+    let sum = 0, sq = 0, v = 0, run = 0, maxRun = 0;
+    for (let i = 0; i < seg.length; i++) { sum += seg[i]; sq += seg[i] * seg[i]; if (voiced[a + i]) { v++; run = 0; } else { run++; maxRun = Math.max(maxRun, run); } }
+    const m = sum / seg.length || 0;
+    f.loud = m; f.dyn = Math.sqrt(Math.max(0, sq / seg.length - m * m)) || 0;
+    f.peak = Array.from(seg).sort((x, y) => y - x).slice(0, Math.max(1, Math.floor(seg.length / 10))).reduce((x, y) => x + y, 0) / Math.max(1, Math.floor(seg.length / 10));
+    f.speech = v / seg.length; f.dead = maxRun * FR;
+    const h = z.subarray(a, Math.min(b, a + 30)); f.hook = (h.reduce((x, y) => x + y, 0) / (h.length || 1)) - m;
+  } else Object.assign(f, { loud: 0, dyn: 0, peak: 0, speech: 0.6, dead: 0, hook: 0 });
+  f.cuts = cutT.filter(t => t > s + 1 && t < e - 1).length;
+  f.startCut = cutT.some(t => Math.abs(t - s) < 1.2) ? 1 : 0;
+  if (P) { const i0 = Math.floor(s / P.step), i1 = Math.max(i0 + 1, Math.floor(e / P.step)); let m = 0; for (let i = i0; i < i1 && i < P.diff.length; i++) m += P.diff[i]; f.motion = m / (i1 - i0) / 30; }
+  else f.motion = 0;
+  c.score = 1.0 * f.loud + 0.8 * f.peak + 1.2 * (f.speech - 0.5) + 0.4 * f.dyn + 0.5 * f.hook + 0.3 * Math.min(f.cuts, 4) / 4 + 0.4 * f.startCut + 0.3 * Math.min(f.motion, 1.5) - 0.25 * Math.max(0, f.dead - 1);
+  if (f.peak > 1.2) c.why.push('Big reaction');
+  else if (f.loud > 0.25) c.why.push('High energy');
+  if (f.hook > 0.3) c.why.push('Strong start');
+  if (f.speech > 0.85) c.why.push('Non-stop talking');
+  if (f.startCut) c.why.push('New scene');
+  if (f.motion > 0.6) c.why.push('Lots of action');
+  if (f.dead < 0.6 && f.speech > 0.6) c.why.push('No dead air');
+  return c;
+}
+function pickTop(list, k) {
+  const out = [];
+  for (const c of [...list].sort((a, b) => b.score - a.score)) {
+    if (out.length >= k) break;
+    if (out.some(o => c.start < o.end + 1 && c.end > o.start - 1)) continue;
+    out.push(c);
+  }
+  return out;
+}
+function focusX(c, P) {
+  // where across the frame the action is (0..1), from frame differences
+  if (!P) return 0.5;
+  const i0 = Math.floor(c.start / P.step), i1 = Math.min(P.cols.length, Math.max(i0 + 1, Math.ceil(c.end / P.step)));
+  const acc = new Float32Array(32);
+  for (let i = i0; i < i1; i++) for (let k = 0; k < 32; k++) acc[k] += P.cols[i][k];
+  const tot = acc.reduce((a, b) => a + b, 0);
+  if (tot < 1) return 0.5;
+  let best = 0, bx = 0.5;
+  const win = Math.max(3, Math.round(32 * (V.h * 9 / 16) / V.w)); // crop window width in columns
+  for (let k = 0; k + win <= 32; k++) { let s = 0; for (let j = k; j < k + win; j++) s += acc[j]; if (s > best) { best = s; bx = (k + win / 2) / 32; } }
+  return 0.5 + (bx - 0.5) * 0.85; // lean slightly to centre
+}
+
+/* ---------- step 4: words (speech model runs in a worker, on this device) ---------- */
+let asr = null;
+function asrWorker() {
+  if (asr) return asr;
+  const src = `
+    let pipe = null;
+    self.onmessage = async (e) => {
+      const m = e.data;
+      try {
+        if (m.type === 'load') {
+          const T = await import('${ASR_LIB}');
+          T.env.allowLocalModels = false;
+          pipe = await T.pipeline('automatic-speech-recognition', '${ASR_MODEL}', { dtype: 'q8', device: 'wasm',
+            progress_callback: p => { if (p.status === 'progress' && p.total) self.postMessage({ type: 'dl', file: p.file, loaded: p.loaded, total: p.total }); } });
+          self.postMessage({ type: 'ready' });
+        } else if (m.type === 'run') {
+          const out = await pipe(m.audio, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });
+          const chunks = (out.chunks || []).map(c => ({ text: c.text, start: c.timestamp[0], end: c.timestamp[1] }));
+          self.postMessage({ type: 'done', id: m.id, text: out.text || '', chunks });
+        }
+      } catch (err) { self.postMessage({ type: 'error', id: m.id, message: String(err && err.message || err) }); }
+    };`;
+  const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' });
+  const waiting = new Map(); let onDl = null, ready = null;
+  w.onmessage = e => {
+    const m = e.data;
+    if (m.type === 'dl' && onDl) onDl(m);
+    else if (m.type === 'ready' && ready) ready.res();
+    else if (m.type === 'error') { if (m.id != null && waiting.has(m.id)) { waiting.get(m.id).rej(new Error(m.message)); waiting.delete(m.id); } else if (ready) ready.rej(new Error(m.message)); }
+    else if (m.type === 'done' && waiting.has(m.id)) { waiting.get(m.id).res(m); waiting.delete(m.id); }
+  };
+  let id = 0, loaded = null;
+  asr = {
+    load(dl) { onDl = dl; if (!loaded) loaded = new Promise((res, rej) => { ready = { res, rej }; w.postMessage({ type: 'load' }); }); return loaded; },
+    run(audio) { return new Promise((res, rej) => { const i = ++id; waiting.set(i, { res, rej }); w.postMessage({ type: 'run', id: i, audio }, [audio.buffer]); }); },
+    reset() { w.terminate(); asr = null; }
+  };
+  return asr;
+}
+const HOOK = /\?|\b(how|why|what if|secret|never|always|best|worst|mistake|truth|stop|nobody|everyone|here'?s|imagine|did you know|the reason|crazy|insane|biggest|only|number one|\d+)\b/i;
+const STRONG = /\b(amazing|crazy|insane|love|hate|wow|literally|honestly|actually|never|best|worst|biggest|huge|money|free|secret|wrong|right)\b/gi;
+function wordsOf(chunks) {
+  const words = [];
+  for (const ch of chunks) {
+    const parts = ch.text.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length || ch.end == null) continue;
+    const total = parts.reduce((a, w) => a + w.length + 1, 0); let t = ch.start;
+    for (const w of parts) { const d = (ch.end - ch.start) * (w.length + 1) / total; words.push({ w, s: t, e: t + d }); t += d; }
+  }
+  return words;
+}
+function textScore(c) {
+  const all = c.words.map(w => w.w).join(' ');
+  const first = c.words.filter(w => w.s < c.start + 5).map(w => w.w).join(' ');
+  const wps = c.words.length / Math.max(1, c.end - c.start);
+  let s = 0;
+  if (HOOK.test(first)) { s += 0.7; c.why.unshift('Strong opening line'); }
+  const strong = (all.match(STRONG) || []).length; s += Math.min(strong, 5) * 0.08;
+  if (/!/.test(all)) s += 0.1;
+  if (wps >= 2 && wps <= 4.2) s += 0.2; else if (wps < 1) s -= 0.4;
+  const sent = all.match(/[^.!?]+[.!?]/);
+  const t = (sent ? sent[0] : all).trim();
+  c.title = t ? (t.length > 70 ? t.slice(0, 67).replace(/\s+\S*$/, '') + '…' : t) : '';
+  return s;
+}
+function snapToSentences(c) {
+  // end on a sentence end if one is close, start at the first word
+  const ends = c.words.filter(w => /[.!?]$/.test(w.w) && w.e > c.end - 4 && w.e < c.end + 3);
+  if (ends.length) c.end = Math.min(V.dur, ends.reduce((a, b) => Math.abs(b.e - c.end) < Math.abs(a.e - c.end) ? b : a).e + 0.25);
+  const fw = c.words.find(w => w.s >= c.start - 0.3);
+  if (fw && fw.s - c.start < 2) c.start = Math.max(0, fw.s - 0.15);
+}
+
+/* ---------- find my clips ---------- */
+$('#find').addEventListener('click', async () => {
+  if (!V.file || busy) return;
+  stopPlay();
+  busy = { cancel: false };
+  $('#find').disabled = true; $('#stop').hidden = false; prog(0);
+  const L = +$('#len').value, K = +$('#count').value, useWords = $('#words').checked;
+  try {
+    astatus('Listening to the sound…');
+    const A = await readAudio();
+    if (busy.cancel) throw new Error('cancel');
+    prog(0.15);
+    astatus(A ? 'Watching the picture…' : 'No sound found (or the file is too big to read the sound). Using the picture only…');
+    const P = await readPicture(p => prog(0.15 + p * 0.35));
+    prog(0.5);
+    astatus('Scoring every moment…');
+    await sleep(30);
+    let list = candidates(A, P, L);
+    if (!list.length) throw new Error('This video is shorter than the clip length. Pick a shorter clip length.');
+    let picked = pickTop(list, useWords && A ? Math.min(K * 2, K + 8) : K);
+    if (useWords && A) {
+      try {
+        const w = asrWorker();
+        astatus('Getting the speech model ready (first time only)…');
+        const files = {};
+        await w.load(m => { files[m.file] = m; const t = Object.values(files).reduce((a, x) => [a[0] + x.loaded, a[1] + x.total], [0, 0]); astatus('Downloading the speech model (first time only): ' + Math.round(100 * t[0] / t[1]) + '%'); });
+        for (const [i, c] of picked.entries()) {
+          if (busy.cancel) throw new Error('cancel');
+          astatus('Reading the words in clip ' + (i + 1) + ' of ' + picked.length + '…');
+          const s0 = Math.max(0, c.start - 1), s1 = Math.min(V.dur, c.end + 3);
+          const audio = A.pcm.slice(Math.floor(s0 * 16000), Math.floor(s1 * 16000));
+          const r = await w.run(audio);
+          c.words = wordsOf(r.chunks.map(ch => ({ text: ch.text, start: s0 + ch.start, end: ch.end == null ? null : s0 + ch.end })));
+          c.score += textScore(c);
+          snapToSentences(c);
+          c.words = c.words.filter(x => x.e > c.start && x.s < c.end);
+          prog(0.5 + 0.5 * (i + 1) / picked.length);
+        }
+      } catch (e) {
+        if (e.message === 'cancel') throw e;
+        console.warn('Speech model failed:', e);
+        if (asr) asr.reset();
+        astatus("Couldn't load the speech model, so clips have no captions this time. Check your connection and try again.");
+        await sleep(1500);
+      }
+      picked = pickTop(picked, K);
+    }
+    A && (A.pcm = null);
+    picked.forEach((c, i) => { c.fx = focusX(c, P); c.id = i; c.why = [...new Set(c.why)].slice(0, 3); if (!c.why.length) c.why.push('Best of the rest'); });
+    clips = picked; sel = -1;
+    prog(1);
+    drawCards();
+    $('#results').hidden = false;
+    $('#rsum').textContent = clips.length + ' clips, best first' + (clips.some(c => c.words && c.words.length) ? ', with captions' : '') + '. Tap a clip to preview it.';
+    astatus('Found ' + clips.length + ' clips. Preview them below or in the phone.');
+    if (innerWidth < 900) $('#results').scrollIntoView();
+  } catch (e) {
+    astatus(e.message === 'cancel' ? 'Stopped.' : e.message || 'Something went wrong. Try again.');
+  } finally {
+    busy = null; $('#find').disabled = !V.file; $('#stop').hidden = true; setTimeout(() => prog(null), 600);
+    if (clips.length) thumbs().then(() => select(0));
+  }
+});
+$('#stop').addEventListener('click', () => { if (busy) busy.cancel = true; if (playing && playing.recording) stopPlay(); });
+
+/* ---------- drawing a vertical frame ---------- */
+function captionAt(c, t) {
+  if (!c.words || !c.words.length) return null;
+  const i = c.words.findIndex(w => t >= w.s && t < w.e + 0.05);
+  if (i < 0) return null;
+  const st = $('#cstyle').value;
+  if (st === 'pop') return { words: [c.words[i].w], cur: 0 };
+  // groups of up to 4 words / ~22 characters
+  let a = i; while (a > 0 && i - a < 3 && !/[.!?,]$/.test(c.words[a - 1].w)) a--;
+  const g = []; let len = 0;
+  for (let j = a; j < c.words.length && g.length < 4 && len < 22; j++) { g.push(c.words[j].w); len += c.words[j].w.length + 1; if (j > i && /[.!?,]$/.test(c.words[j].w)) break; }
+  return { words: g, cur: i - a };
+}
+function drawCaption(x, cap) {
+  if (!cap) return;
+  const st = $('#cstyle').value, y = H * 0.72;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (st === 'clean') {
+    x.font = '700 64px Inter, sans-serif';
+    const line = cap.words.join(' '), w = Math.min(W - 80, x.measureText(line).width + 60);
+    x.fillStyle = 'rgba(0,0,0,.72)'; roundRect(x, (W - w) / 2, y - 56, w, 112, 20); x.fill();
+    x.fillStyle = '#fff'; x.fillText(line, W / 2, y, W - 120);
+    return;
+  }
+  const size = st === 'pop' ? 140 : 96;
+  x.font = size + 'px Anton, Impact, sans-serif';
+  const words = cap.words.map(w => w.toUpperCase());
+  const space = size * 0.28, widths = words.map(w => x.measureText(w).width);
+  let total = widths.reduce((a, b) => a + b, 0) + space * (words.length - 1);
+  const scale = total > W - 100 ? (W - 100) / total : 1;
+  if (scale < 1) { x.font = Math.floor(size * scale) + 'px Anton, Impact, sans-serif'; total *= scale; }
+  let cx = (W - total) / 2;
+  x.lineJoin = 'round'; x.lineWidth = 16 * scale; x.strokeStyle = '#000';
+  words.forEach((w, i) => {
+    const ww = widths[i] * scale, mid = cx + ww / 2;
+    x.strokeText(w, mid, y);
+    x.fillStyle = st === 'pop' ? '#ffd23f' : i === cap.cur ? '#ffd23f' : '#fff';
+    x.fillText(w, mid, y);
+    cx += ww + space * scale;
+  });
+}
+function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function drawBrand(x) {
+  const name = $('#bname').value.trim();
+  if (!name && !logo) return;
+  let px = 56; const py = 90;
+  if (logo) { const s = 96, r = logo.width / logo.height; x.save(); roundRect(x, px, py - s / 2, s * Math.min(r, 2), s, 18); x.clip(); x.drawImage(logo, px, py - s / 2, s * Math.min(r, 2), s); x.restore(); px += s * Math.min(r, 2) + 20; }
+  if (name) { x.font = '700 46px Inter, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(name, px, py); x.fillStyle = '#fff'; x.fillText(name, px, py); }
+}
+function drawFrame(x, c, t) {
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  const vw = V.w || 16, vh = V.h || 9;
+  if (vid.readyState >= 2) {
+    if ($('#layout').value === 'fit' && vw / vh > 0.7) {
+      const s = Math.max(W / vw, H / vh);
+      x.save(); x.filter = 'blur(40px) brightness(.55)'; x.drawImage(vid, (W - vw * s) / 2, (H - vh * s) / 2, vw * s, vh * s); x.restore();
+      const f = W / vw; x.drawImage(vid, 0, (H - vh * f) / 2, W, vh * f);
+    } else {
+      const s = Math.max(W / vw, H / vh), dw = vw * s;
+      const fx = c ? c.fx : 0.5, ox = Math.min(0, Math.max(W - dw, W / 2 - fx * dw));
+      x.drawImage(vid, ox, (H - vh * s) / 2, dw, vh * s);
+    }
+  }
+  if (c) { drawCaption(x, captionAt(c, t)); drawBrand(x); }
+}
+function drawIdle() {
+  sx.fillStyle = '#111'; sx.fillRect(0, 0, W, H);
+  if (V.file && vid.readyState >= 2) { drawFrame(sx, clips[sel] || null, vid.currentTime); return; }
+  sx.fillStyle = '#2451ff'; [0, 1, 2].forEach(i => { roundRect(sx, 180 + i * 250, 820, 220, 390, 28); sx.fill(); });
+  sx.fillStyle = '#8b919c'; roundRect(sx, 180, 560, 720, 200, 28); sx.fill();
+  sx.fillStyle = '#fff'; sx.font = '72px Anton, Impact, sans-serif'; sx.textAlign = 'center'; sx.fillText('YOUR CLIPS', W / 2, 1400);
+  sx.font = '600 40px Inter, sans-serif'; sx.fillStyle = '#b9bdc6'; sx.fillText('show up here', W / 2, 1470);
+}
+
+/* ---------- clip cards ---------- */
+function drawCards() {
+  $('#cards').innerHTML = clips.map((c, i) =>
+    '<article class="cc' + (i === sel ? ' on' : '') + '" data-i="' + i + '">' +
+      '<button class="thumb" type="button" data-act="sel" aria-label="Preview clip ' + (i + 1) + '"><canvas width="270" height="480"></canvas><span class="rank">#' + (i + 1) + '</span><span class="len">' + Math.round(c.end - c.start) + 's</span></button>' +
+      '<h3>' + esc(c.title || 'Clip at ' + fmt(c.start)) + '</h3>' +
+      '<div class="meta">' + fmt(c.start) + ' – ' + fmt(c.end) + '</div>' +
+      '<div class="why">' + c.why.map(w => '<span>' + esc(w) + '</span>').join('') + '</div>' +
+      '<div class="nudge"><button type="button" data-act="s-">Start −1s</button><button type="button" data-act="s+">Start +1s</button><button type="button" data-act="e-">End −1s</button><button type="button" data-act="e+">End +1s</button></div>' +
+      '<button class="go" type="button" data-act="save">Save clip</button>' +
+      '<p class="done note" id="done' + i + '"' + (c.out ? '' : ' hidden') + '>' + (c.out ? '<a href="' + c.out.url + '" download="' + esc(c.out.name) + '">Download again</a> · ' + esc(c.out.info) : '') + '</p>' +
+    '</article>').join('');
+  thumbs();
+}
+async function thumbs() {
+  const cvs = [...document.querySelectorAll('#cards canvas')];
+  if (!cvs.length || busy || playing) return;
+  const keep = vid.currentTime;
+  for (const [i, cv] of cvs.entries()) {
+    const c = clips[i]; if (!c) break;
+    await seekTo(c.start + Math.min(2, (c.end - c.start) / 3));
+    if (busy || playing) return;
+    const x = cv.getContext('2d'); x.save(); x.scale(270 / W, 480 / H); drawFrame(x, c, -1); x.restore();
+  }
+  await seekTo(keep); drawIdle();
+}
+async function select(i) {
+  if (!clips[i]) return;
+  stopPlay(); sel = i;
+  document.querySelectorAll('.cc').forEach(el => el.classList.toggle('on', +el.dataset.i === i));
+  await seekTo(clips[i].start + 0.05);
+  drawFrame(sx, clips[i], clips[i].start);
+  $('#play').disabled = false; $('#save').disabled = false;
+  status('Clip #' + (i + 1) + ' · ' + Math.round(clips[i].end - clips[i].start) + ' seconds. Press Play to watch it.');
+}
+$('#cards').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const i = +b.closest('.cc').dataset.i, c = clips[i], act = b.dataset.act;
+  if (act === 'sel') { select(i); if (innerWidth < 900) $('.stagebox').scrollIntoView({ block: 'center' }); return; }
+  if (act === 'save') { saveClip(i); return; }
+  if (busy) return;
+  if (act === 's-') c.start = Math.max(0, c.start - 1);
+  if (act === 's+') c.start = Math.min(c.end - 3, c.start + 1);
+  if (act === 'e-') c.end = Math.max(c.start + 3, c.end - 1);
+  if (act === 'e+') c.end = Math.min(V.dur, c.end + 1);
+  c.out = null;
+  const card = b.closest('.cc');
+  card.querySelector('.meta').textContent = fmt(c.start) + ' – ' + fmt(c.end);
+  card.querySelector('.len').textContent = Math.round(c.end - c.start) + 's';
+  card.querySelector('.done').hidden = true;
+  if (i === sel) select(i);
+});
+
+/* ---------- preview ---------- */
+let actx = null, srcNode = null, speak = null, recDest = null;
+function audioGraph() {
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    srcNode = actx.createMediaElementSource(vid);
+    speak = actx.createGain(); recDest = actx.createMediaStreamDestination();
+    srcNode.connect(speak); speak.connect(actx.destination); srcNode.connect(recDest);
+  } catch (e) { actx = null; }
+}
+function loop() {
+  if (!playing) return;
+  const c = playing.c;
+  drawFrame(sx, c, vid.currentTime);
+  if (vid.currentTime >= c.end || vid.ended) { if (playing.onEnd) playing.onEnd(); else stopPlay(); return; }
+  playing.raf = requestAnimationFrame(loop);
+}
+async function startPlay(c, onEnd, recording) {
+  audioGraph(); if (actx && actx.state === 'suspended') await actx.resume().catch(() => {});
+  await seekTo(c.start);
+  playing = { c, onEnd, recording: !!recording };
+  try { await vid.play(); } catch (e) { vid.muted = true; await vid.play().catch(() => {}); }
+  playing.raf = requestAnimationFrame(loop);
+}
+function stopPlay() {
+  if (!playing) return;
+  cancelAnimationFrame(playing.raf); const p = playing; playing = null; vid.pause();
+  $('#play').textContent = '▶ Play clip';
+  if (p.onEnd && p.recording) p.onEnd(true);
+}
+$('#play').addEventListener('click', () => {
+  if (busy) return;
+  if (playing) { stopPlay(); return; }
+  const c = clips[sel]; if (!c) return;
+  $('#play').textContent = '❚❚ Pause';
+  startPlay(c, () => { stopPlay(); select(sel); });
+});
+['cstyle', 'layout', 'bname'].forEach(id => $('#' + id).addEventListener('input', () => { renderLock(); if (!playing && clips[sel]) drawFrame(sx, clips[sel], vid.currentTime); }));
+$('#blogo').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) { logo = null; renderLock(); return; }
+  const im = new Image(); im.onload = () => { logo = im; renderLock(); if (clips[sel]) drawFrame(sx, clips[sel], vid.currentTime); }; im.src = URL.createObjectURL(f);
+});
+
+/* ---------- saving clips ---------- */
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  const list = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return list.find(m => MediaRecorder.isTypeSupported(m)) || '';
+}
+const usesStudio = () => $('#cstyle').value !== 'bold' || !!$('#bname').value.trim() || !!logo;
+function renderLock() {
+  const need = usesStudio() && !isStudio();
+  $('#slock').textContent = need ? 'You\'re using Studio extras (caption style or branding). They show in the preview; saving with them needs Studio.' : 'Studio extras show in the preview. Saving clips with them needs Studio.';
+  $('#slock').hidden = isStudio();
+}
+async function gate(all) {
+  if (!hasAccess()) { status((acct.code ? 'Subscribe again' : 'Start your free trial') + ' to save clips. Your clips stay here.'); goPricing(); return false; }
+  if ((all || usesStudio()) && !isStudio()) {
+    status(all ? 'Save all is a Studio extra. Save clips one by one, or upgrade to Studio.' : 'That caption style or branding is a Studio extra. Switch to Bold captions and clear the branding, or upgrade to Studio.');
+    goPricing(); return false;
+  }
+  return true;
+}
+async function countOnce() {
+  let counted = []; try { counted = JSON.parse(store.get('cs_counted') || '[]'); } catch (e) {}
+  const period = acct.s && acct.s.period_end || 0, k = V.key + '|' + period;
+  if (isStudio() || counted.includes(k)) return { ok: true, left: '' };
+  const r = await countVideo();
+  if (r.ok) { counted.push(k); store.set('cs_counted', JSON.stringify(counted.slice(-200))); }
+  return r;
+}
+async function record(i) {
+  const c = clips[i], mime = pickMime();
+  if (mime === null || !stage.captureStream) throw new Error("This browser can't record video. Try Chrome, Edge or Safari.");
+  audioGraph();
+  const st = stage.captureStream(30);
+  if (recDest) recDest.stream.getAudioTracks().forEach(t => st.addTrack(t.clone()));
+  let rec; try { rec = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : { videoBitsPerSecond: 8e6 }); } catch (e) { rec = new MediaRecorder(st); }
+  const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  if (speak) speak.gain.value = 0; // record the sound without playing it out loud
+  await seekTo(c.start); drawFrame(sx, c, c.start);
+  rec.start(1000);
+  let cancelled = false;
+  await new Promise(res => {
+    startPlay(c, stop => { cancelled = !!stop; if (playing) { cancelAnimationFrame(playing.raf); playing = null; vid.pause(); } res(); }, true);
+    const tick = setInterval(() => { if (!playing) { clearInterval(tick); return; } prog((vid.currentTime - c.start) / (c.end - c.start)); }, 200);
+  });
+  if (speak) speak.gain.value = 1;
+  const stopped = new Promise(r => rec.onstop = r); rec.stop(); await stopped;
+  st.getTracks().forEach(t => t.stop());
+  if (cancelled || !chunks.length) return null;
+  const type = (rec.mimeType || mime || 'video/webm').split(';')[0], blob = new Blob(chunks, { type });
+  const ext = /mp4/.test(type) ? 'mp4' : 'webm';
+  const base = (V.file.name.replace(/\.[^.]+$/, '') || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'clip';
+  if (c.out) URL.revokeObjectURL(c.out.url);
+  c.out = { url: URL.createObjectURL(blob), name: base + '-clip-' + (i + 1) + '.' + ext, info: (ext === 'mp4' ? 'MP4' : 'WebM') + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB' };
+  return c.out;
+}
+function download(out) { const a = document.createElement('a'); a.href = out.url; a.download = out.name; document.body.appendChild(a); a.click(); a.remove(); }
+async function saveClips(list, all) {
+  if (busy || !list.length) return;
+  if (hasAccess() && !isStudio() && acct.s.limit && (acct.s.used || 0) >= acct.s.limit) await refresh();
+  if (!(await gate(all))) return;
+  stopPlay();
+  busy = { cancel: false }; $('#stop').hidden = false;
+  $('#find').disabled = $('#save').disabled = $('#play').disabled = $('#saveAll').disabled = true;
+  try {
+    const cnt = await countOnce();
+    if (!cnt.ok) { status(cnt.msg); return; }
+    for (const [k, i] of list.entries()) {
+      select(i); await sleep(50);
+      status('Saving clip #' + (i + 1) + (list.length > 1 ? ' (' + (k + 1) + ' of ' + list.length + ')' : '') + '… keep this tab open and on screen.');
+      const out = await record(i);
+      prog(null);
+      if (!out) { status('Stopped.'); return; }
+      const d = $('#done' + i); d.hidden = false; d.innerHTML = '<a href="' + out.url + '" download="' + esc(out.name) + '">Download again</a> · ' + esc(out.info);
+      download(out);
+    }
+    status('Saved! Check your downloads.' + cnt.left + (/webm/.test(clips[list[0]].out.name) ? ' This browser saves WebM; for MP4 use Chrome, Edge or Safari.' : ''));
+  } catch (e) { status(e.message || 'Saving failed. Try again.'); }
+  finally { busy = null; prog(null); $('#stop').hidden = true; $('#find').disabled = !V.file; $('#save').disabled = $('#play').disabled = sel < 0; $('#saveAll').disabled = false; }
+}
+function saveClip(i) { saveClips([i], false); }
+$('#save').addEventListener('click', () => { if (sel >= 0) saveClip(sel); });
+$('#saveAll').addEventListener('click', () => saveClips(clips.map((_, i) => i), true));
+
+/* ---------- subscription ---------- */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+};
+const API = (store.get('cs_api') || document.querySelector('meta[name="clipsplit-api"]').content || '').replace(/\/$/, '');
+const acct = { code: store.get('cs_code'), s: null };
+try { acct.s = JSON.parse(store.get('cs_status') || 'null'); } catch (e) {}
+function saveAcct() { store.set('cs_code', acct.code); store.set('cs_status', acct.s ? JSON.stringify(acct.s) : null); }
+function hasAccess() { return !!(acct.code && acct.s && acct.s.active); }
+function isStudio() { return hasAccess() && acct.s.plan === 'studio'; }
+async function countVideo() {
+  try {
+    const d = await api('/export', { code: acct.code });
+    setStatus(d); renderAcct();
+    if (d.plan === 'studio' || !d.limit) return { ok: true, left: '' };
+    const n = Math.max(0, d.limit - (d.used || 0));
+    return { ok: true, left: ' You have ' + n + ' of ' + d.limit + ' videos left this month.' };
+  } catch (e) {
+    if (e.status === 402 || e.status === 401) {
+      if (e.code === 'limit' && acct.s) { acct.s.used = acct.s.limit; saveAcct(); }
+      if (e.code === 'inactive' && acct.s) { acct.s.active = false; saveAcct(); }
+      if (e.status === 401) { acct.code = null; acct.s = null; saveAcct(); }
+      renderAcct();
+      return { ok: false, msg: e.message };
+    }
+    return { ok: true, left: '' }; // server unreachable: don't punish the customer
+  }
+}
+async function api(path, body) {
+  if (!API) { const e = new Error("Checkout isn't switched on yet. Please check back soon."); e.code = 'no_api'; throw e; }
+  let r;
+  try { r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch (e) { const x = new Error("Couldn't reach the server. Check your connection and try again."); x.code = 'network'; throw x; }
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error(d.error || 'Something went wrong. Please try again.'); e.code = d.code; e.status = r.status; throw e; }
+  return d;
+}
+const day = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+function setStatus(s) { acct.s = Object.assign({}, s, { at: Date.now() }); saveAcct(); }
+function goPricing() { $('#pricing').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); setTimeout(() => (hasAccess() ? $('#manage') : $('#email')).focus({ preventScroll: true }), 400); }
+function msg(id, text, err) { const m = $(id); m.textContent = text; m.classList.toggle('err', !!err); }
+function renderAcct() {
+  const on = hasAccess(), s = acct.s;
+  $('#acct').textContent = on ? 'My plan' : acct.code ? 'Renew' : 'Start free trial';
+  const studio = on && s.plan === 'studio', price = studio ? '$25' : '$8';
+  $('#buyArea').hidden = on; $('#haveArea').hidden = !on;
+  $('#saveAll').textContent = studio ? 'Save all clips' : 'Save all clips · Studio';
+  if (!on && acct.code && s && !s.active) { $('#buy').textContent = 'Get Creator'; $('#buyc').textContent = '$8 a month, starting today (your free trial was already used).'; msg('#buymsg', 'Your subscription has ended. Pick a plan to keep saving clips.'); }
+  renderLock();
+  if (!on) return;
+  $('#mycode').textContent = acct.code;
+  let a = '', b = '';
+  if (s.status === 'trialing') {
+    a = 'Free trial until ' + day(s.trial_end);
+    b = s.cancel_at_period_end ? "Cancelled: you won't be charged, and access ends then." : 'After that, ' + price + ' a month. Cancel before then to pay nothing.';
+  } else if (s.status === 'past_due') { a = 'Payment failed'; b = 'Update your card under Manage subscription to keep access.'; }
+  else {
+    a = s.cancel_at_period_end ? 'Cancelled: access until ' + day(s.cancel_at || s.period_end) : 'Active: renews ' + day(s.period_end);
+    b = s.cancel_at_period_end ? 'You can restart it any time before then under Manage subscription.' : price + ' a month. Cancel any time.';
+  }
+  $('#stat').textContent = a; $('#stat2').textContent = b;
+  $('#planTag').textContent = (studio ? 'Studio' : 'Creator') + ' plan · ' + price + ' a month';
+  const lim = !studio && s.limit;
+  $('#usage').hidden = !lim;
+  if (lim) {
+    const used = Math.min(s.used || 0, s.limit);
+    $('#ufill').style.width = (100 * used / s.limit) + '%';
+    $('#utext').textContent = used + ' of ' + s.limit + ' videos used' + (s.period_end ? '. Resets ' + day(s.period_end) + '.' : '.');
+  }
+  $('#upArea').hidden = studio;
+}
+async function refresh() {
+  if (!acct.code) return;
+  try { setStatus(await api('/status', { code: acct.code })); }
+  catch (e) {
+    if (e.status === 401) { acct.code = null; acct.s = null; saveAcct(); }
+    else if (acct.s && Date.now() - (acct.s.at || 0) > 3 * 864e5) { acct.s.active = false; saveAcct(); }
+  }
+  renderAcct();
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+  catch (e) { btn.textContent = 'Select and copy'; }
+  setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+}
+async function claimFromUrl() {
+  const q = new URLSearchParams(location.search), id = q.get('session_id');
+  if (!id) return false;
+  history.replaceState(null, '', location.pathname + location.hash);
+  status('Finishing your sign-up…');
+  try {
+    const d = await api('/claim', { session_id: id });
+    acct.code = d.code; setStatus(d); renderAcct();
+    $('#wcode').textContent = d.code;
+    $('#wtext').textContent = d.plan === 'studio'
+      ? 'Your Studio plan is active: unlimited videos, branding, every caption style and save-all.'
+      : d.status === 'trialing'
+        ? 'Your Creator free trial is on until ' + day(d.trial_end) + '. You can split up to ' + (d.limit || 20) + ' long videos a month.'
+        : 'Your Creator plan is active. You can split up to ' + (d.limit || 20) + ' long videos a month.';
+    if ($('#welcome').showModal) $('#welcome').showModal();
+    status('Drop in a video to get started.');
+  } catch (e) { status(e.message); }
+  return true;
+}
+$('#acct').addEventListener('click', () => goPricing());
+$('#buyf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const plan = e.submitter && e.submitter.dataset.plan === 'studio' ? 'studio' : 'creator';
+  const email = $('#email').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg('#buymsg', 'Enter your email above first.', true); $('#email').focus(); return; }
+  $('#buy').disabled = $('#buyS').disabled = true; msg('#buymsg', 'Opening secure checkout…');
+  try { const d = await api('/checkout', { email, plan }); location.href = d.url; }
+  catch (err) {
+    msg('#buymsg', err.message, true); $('#buy').disabled = $('#buyS').disabled = false;
+    if (err.code === 'already_subscribed') { $('#restore').open = true; $('#code').focus(); }
+  }
+});
+$('#codef').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('#code').value.trim();
+  if (!code) { msg('#codemsg', 'Paste your access code.', true); return; }
+  $('#codebtn').disabled = true; msg('#codemsg', 'Checking…');
+  try {
+    const d = await api('/status', { code });
+    if (d.active) { acct.code = code; setStatus(d); $('#code').value = ''; msg('#codemsg', ''); renderAcct(); status('Unlocked. Save clips any time.'); }
+    else msg('#codemsg', "That code's subscription has ended. Subscribe again above.", true);
+  } catch (err) { msg('#codemsg', err.message, true); }
+  $('#codebtn').disabled = false;
+});
+$('#upgrade').addEventListener('click', async () => {
+  $('#upgrade').disabled = true; msg('#managemsg', 'Opening…');
+  try { const d = await api('/portal', { code: acct.code, upgrade: true }); location.href = d.url; }
+  catch (err) { msg('#managemsg', err.message, true); $('#upgrade').disabled = false; }
+});
+$('#manage').addEventListener('click', async () => {
+  $('#manage').disabled = true; msg('#managemsg', 'Opening…');
+  try { const d = await api('/portal', { code: acct.code }); location.href = d.url; }
+  catch (err) { msg('#managemsg', err.message, true); $('#manage').disabled = false; }
+});
+$('#signout').addEventListener('click', () => { msg('#managemsg', ''); acct.code = null; acct.s = null; saveAcct(); renderAcct(); $('#restore').open = true; });
+$('#copy').addEventListener('click', e => copy(acct.code, e.currentTarget));
+$('#wcopy').addEventListener('click', e => copy($('#wcode').textContent, e.currentTarget));
+
+renderAcct();
+if (new URLSearchParams(location.search).has('upgraded')) {
+  history.replaceState(null, '', location.pathname + location.hash);
+  refresh().then(() => status(isStudio() ? 'Welcome to Studio: unlimited videos, branding, every caption style and save-all are on.' : 'Checking your upgrade… refresh the page in a moment if it still shows Creator.'));
+} else claimFromUrl().then(claimed => { if (!claimed) refresh(); });
+(document.fonts ? document.fonts.load('100px Anton') : Promise.resolve()).catch(() => {}).finally(drawIdle);
+}
+</script>
+</body>
+</html>
